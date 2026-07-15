@@ -1,0 +1,808 @@
+Created At: 2026-07-08T12:55:20Z
+Completed At: 2026-07-08T12:55:20Z
+File Path: `file:///c:/Users/Thaina/OneDrive/%C3%81rea%20de%20Trabalho/Sistema%20de%20IA/frontend/src/pages/AIConfig/index.js`
+Total Lines: 946
+Total Bytes: 35093
+Showing lines 1 to 800
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: import React, { useState, useEffect, useRef } from "react";
+2: import {
+3:   makeStyles,
+4:   Paper,
+5:   Typography,
+6:   Container,
+7:   TextField,
+8:   Button,
+9:   Tabs,
+10:   Tab,
+11:   Box,
+12:   Switch,
+13:   FormControlLabel,
+14:   InputAdornment,
+15:   IconButton,
+16:   List,
+17:   ListItem,
+18:   ListItemText,
+19:   ListItemSecondaryAction,
+20:   Divider,
+21:   Dialog,
+22:   DialogTitle,
+23:   DialogContent,
+24:   DialogActions,
+25:   Grid
+26: } from "@material-ui/core";
+27: import MemoryOutlinedIcon from "@material-ui/icons/MemoryOutlined";
+28: import Visibility from "@material-ui/icons/Visibility";
+29: import VisibilityOff from "@material-ui/icons/VisibilityOff";
+30: import SettingsIcon from "@material-ui/icons/Settings";
+31: import DragIndicatorIcon from "@material-ui/icons/DragIndicator";
+32: import HelpOutlineIcon from "@material-ui/icons/HelpOutline";
+33: import DeleteOutlineIcon from "@material-ui/icons/DeleteOutline";
+34: import AddIcon from "@material-ui/icons/Add";
+35: import EditIcon from "@material-ui/icons/Edit";
+36: import ChatBubbleOutlineIcon from "@material-ui/icons/ChatBubbleOutline";
+37: import { toast } from "react-toastify";
+38: import api from "../../services/api";
+39: import toastError from "../../errors/toastError";
+40: 
+41: const useStyles = makeStyles(theme => ({
+42:   root: {
+43:     display: "flex",
+44:     alignItems: "center",
+45:     padding: theme.spacing(4, 4, 3),
+46:     height: "100%",
+47:     backgroundColor: theme.palette.background.default,
+48:   },
+49:   mainContainer: {
+50:     height: "100%",
+51:     display: "flex",
+52:     flexDirection: "column",
+53:   },
+54:   header: {
+55:     display: 'flex',
+56:     alignItems: 'center',
+57:     gap: '8px',
+58:     marginBottom: theme.spacing(3),
+59:     color: theme.palette.text.primary,
+60:   },
+61:   paper: {
+62:     flexGrow: 1,
+63:     display: "flex",
+64:     flexDirection: "column",
+65:     overflow: "hidden",
+66:     borderRadius: 12,
+67:     backgroundColor: theme.palette.background.paper,
+68:   },
+69:   tabs: {
+70:     borderBottom: `1px solid ${theme.palette.divider}`,
+71:   },
+72:   tabPanel: {
+73:     flexGrow: 1,
+74:     overflowY: "auto",
+75:     padding: theme.spacing(3),
+76:   },
+77:   splitView: {
+78:     display: "flex",
+79:     height: "100%",
+80:     gap: theme.spacing(3),
+81:   },
+82:   banksList: {
+83:     flex: "0 0 450px",
+84:     borderRight: `1px solid ${theme.palette.divider}`,
+85:     paddingRight: theme.spacing(2),
+86:     overflowY: "auto",
+87:     display: "flex",
+88:     flexDirection: "column",
+89:   },
+90:   bankItem: {
+91:     borderRadius: 8,
+92:     marginBottom: 8,
+93:     border: `1px solid ${theme.palette.divider}`,
+94:     transition: "all 0.2s",
+95:   },
+96:   bankItemActive: {
+97:     borderColor: theme.palette.primary.main,
+98:     backgroundColor: theme.palette.type === 'dark' ? "rgba(30,152,85,0.1)" : "#f0fdf4",
+99:   },
+100:   bankConfigPanel: {
+101:     flexGrow: 1,
+102:     display: "flex",
+103:     flexDirection: "column",
+104:     paddingLeft: theme.spacing(1),
+105:   },
+106:   orderNumber: {
+107:     width: "24px",
+108:     height: "24px",
+109:     borderRadius: "50%",
+110:     backgroundColor: "rgba(33, 150, 243, 0.1)",
+111:     color: theme.palette.primary.main,
+112:     display: "flex",
+113:     alignItems: "center",
+114:     justifyContent: "center",
+115:     fontSize: "0.8rem",
+116:     fontWeight: "bold",
+117:     marginRight: theme.spacing(2),
+118:   },
+119:   footerConfig: {
+120:     display: "flex",
+121:     justifyContent: "space-between",
+122:     alignItems: "center",
+123:     marginTop: "auto",
+124:     paddingTop: theme.spacing(3),
+125:   },
+126:   footerButtons: {
+127:     display: "flex",
+128:     gap: theme.spacing(2),
+129:   },
+130:   fieldRow: {
+131:     display: "flex",
+132:     alignItems: "flex-start",
+133:     gap: theme.spacing(2),
+134:     marginBottom: theme.spacing(2),
+135:   },
+136:   previewContainer: {
+137:     display: "flex",
+138:     gap: theme.spacing(3),
+139:     marginTop: theme.spacing(2),
+140:     marginBottom: theme.spacing(4),
+141:     backgroundColor: theme.palette.type === "dark" ? "#1a1a1a" : "#f5f5f5",
+142:     padding: theme.spacing(3),
+143:     borderRadius: 8,
+144:     border: `1px solid ${theme.palette.divider}`,
+145:   },
+146:   previewEditor: {
+147:     flex: 1,
+148:     display: "flex",
+149:     flexDirection: "column",
+150:     gap: theme.spacing(2),
+151:   },
+152:   previewPhone: {
+153:     width: "350px",
+154:     borderRadius: 8,
+155:     overflow: "hidden",
+156:     display: "flex",
+157:     flexDirection: "column",
+158:     backgroundColor: "#e5ddd5",
+159:     border: `1px solid ${theme.palette.divider}`,
+160:   },
+161:   previewHeader: {
+162:     backgroundColor: "#075e54",
+163:     color: "#fff",
+164:     padding: theme.spacing(2),
+165:     display: "flex",
+166:     alignItems: "center",
+167:     gap: theme.spacing(1),
+168:   },
+169:   previewBody: {
+170:     padding: theme.spacing(2),
+171:     flexGrow: 1,
+172:     display: "flex",
+173:     flexDirection: "column",
+174:   },
+175:   previewMessageBubble: {
+176:     backgroundColor: "#fff",
+177:     padding: theme.spacing(1.5),
+178:     borderRadius: "0 8px 8px 8px",
+179:     maxWidth: "90%",
+180:     boxShadow: "0 1px 0.5px rgba(0,0,0,0.13)",
+181:     fontSize: "0.9rem",
+182:     color: "#303030",
+183:     wordBreak: "break-word",
+184:     whiteSpace: "pre-wrap"
+185:   },
+186:   characterCount: {
+187:     display: "flex",
+188:     justifyContent: "space-between",
+189:     alignItems: "center",
+190:   }
+191: }));
+192: 
+193: function TabPanel(props) {
+194:   const { children, value, index, className, ...other } = props;
+195:   return (
+196:     <div
+197:       role="tabpanel"
+198:       hidden={value !== index}
+199:       className={className}
+200:       {...other}
+201:       style={{ height: value === index ? "100%" : 0 }}
+202:     >
+203:       {value === index && children}
+204:     </div>
+205:   );
+206: }
+207: 
+208: const AIConfig = () => {
+209:   const classes = useStyles();
+210:   const [tab, setTab] = useState(0);
+211: 
+212:   // Advanced Config State (General, MultiTech, Lemitti)
+213:   const [generalConfig, setGeneralConfig] = useState({
+214:     enabled: false,
+215:     apiKey: "",
+216:     model: "claude-3-5-sonnet-20240620",
+217:     systemPrompt: "",
+218:     maxMessagesBeforeTransfer: 20,
+219:     firstMessageModel: ""
+220:   });
+221: 
+222:   const [scraperConfig, setScraperConfig] = useState({
+223:     loginUrl: "",
+224:     username: "",
+225:     password: "",
+226:   });
+227: 
+228:   const [lemittiConfig, setLemittiConfig] = useState({
+229:     lemittiUrl: "",
+230:     lemittiEmail: "",
+231:     lemittiPassword: ""
+232:   });
+233: 
+234:   // Banks Config State
+235:   const [banks, setBanks] = useState([]);
+236:   const [selectedBankId, setSelectedBankId] = useState(null);
+237: 
+238:   // Dynamic Fields State for the currently selected bank
+239:   const [dynamicFields, setDynamicFields] = useState([]);
+240:   const [editingBankName, setEditingBankName] = useState("");
+241: 
+242:   // Passwords Visibility
+243:   const [showMultiTechPassword, setShowMultiTechPassword] = useState(false);
+244:   const [showLemittiPassword, setShowLemittiPassword] = useState(false);
+245:   const [visibleFields, setVisibleFields] = useState({});
+246: 
+247:   // Add Bank Modal
+248:   const [addBankModalOpen, setAddBankModalOpen] = useState(false);
+249:   const [newBankName, setNewBankName] = useState("");
+250: 
+251:   // Drag and Drop
+252:   const dragItem = useRef();
+253:   const dragOverItem = useRef();
+254: 
+255:   useEffect(() => {
+256:     fetchConfigs();
+257:     fetchBanks();
+258:   }, []);
+259: 
+260:   const fetchConfigs = async () => {
+261:     try {
+262:       const { data: generalData } = await api.get("/ai/config");
+263:       if (generalData) {
+264:         setGeneralConfig(generalData);
+265:         setLemittiConfig({
+266:           lemittiUrl: generalData.lemittiUrl || "",
+267:           lemittiEmail: generalData.lemittiEmail || "",
+268:           lemittiPassword: generalData.lemittiPassword || ""
+269:         });
+270:       }
+271: 
+272:       const { data: scraperData } = await api.get("/ai/scraper-config");
+273:       if (scraperData) setScraperConfig(scraperData);
+274:     } catch (err) {
+275:       toastError(err);
+276:     }
+277:   };
+278: 
+279:   const fetchBanks = async () => {
+280:     try {
+281:       const { data } = await api.get("/ai/banks");
+282:       setBanks(data);
+283:       if (data.length > 0 && !selectedBankId) {
+284:         handleSelectBank(data[0]);
+285:       } else if (selectedBankId) {
+286:         const bank = data.find(b => b.id === selectedBankId);
+287:         if (bank) handleSelectBank(bank);
+288:       }
+289:     } catch (err) {
+290:       toastError(err);
+291:     }
+292:   };
+293: 
+294:   const handleSelectBank = (bank) => {
+295:     setSelectedBankId(bank.id);
+296:     setEditingBankName(bank.name);
+297:     
+298:     // Parse credentials into dynamic fields array
+299:     const creds = bank.credentials || {};
+300:     const fields = Object.keys(creds).map((key, index) => ({
+301:       id: Date.now() + index,
+302:       keyName: key,
+303:       value: creds[key],
+304:       isPassword: key.toLowerCase().includes("senha") || key.toLowerCase().includes("password") || key.toLowerCase().includes("secret") || key.toLowerCase().includes("key")
+305:     }));
+306:     
+307:     // If empty, add a default empty field to help UX
+308:     if (fields.length === 0) {
+309:       fields.push({ id: Date.now(), keyName: "", value: "", isPassword: false });
+310:     }
+311:     
+312:     setDynamicFields(fields);
+313:     setVisibleFields({});
+314:   };
+315: 
+316:   const handleCreateBank = async () => {
+317:     if (!newBankName.trim()) return;
+318:     try {
+319:       const { data } = await api.post("/ai/banks", {
+320:         name: newBankName,
+321:         credentials: {},
+322:         enabled: false,
+323:         order: banks.length
+324:       });
+325:       toast.success("Banco criado com sucesso!");
+326:       setAddBankModalOpen(false);
+327:       setNewBankName("");
+328:       await fetchBanks();
+329:       handleSelectBank(data);
+330:     } catch (err) {
+331:       toastError(err);
+332:     }
+333:   };
+334: 
+335:   const handleDeleteBank = async () => {
+336:     if (!selectedBankId) return;
+337:     if (!window.confirm("Tem certeza que deseja excluir este banco?")) return;
+338:     try {
+339:       await api.delete(`/ai/banks/${selectedBankId}`);
+340:       toast.success("Banco excluído com sucesso!");
+341:       setSelectedBankId(null);
+342:       fetchBanks();
+343:     } catch (err) {
+344:       toastError(err);
+345:     }
+346:   };
+347: 
+348:   const handleDragStart = (e, position) => {
+349:     dragItem.current = position;
+350:   };
+351: 
+352:   const handleDragEnter = (e, position) => {
+353:     dragOverItem.current = position;
+354:   };
+355: 
+356:   const handleDragEnd = async () => {
+357:     if (dragItem.current === null || dragOverItem.current === null) return;
+358:     if (dragItem.current === dragOverItem.current) return;
+359: 
+360:     const copyListItems = [...banks];
+361:     const dragItemContent = copyListItems[dragItem.current];
+362:     copyListItems.splice(dragItem.current, 1);
+363:     copyListItems.splice(dragOverItem.current, 0, dragItemContent);
+364:     
+365:     // Update order property
+366:     const reorderedBanks = copyListItems.map((bank, index) => ({
+367:       ...bank,
+368:       order: index
+369:     }));
+370:     
+371:     dragItem.current = null;
+372:     dragOverItem.current = null;
+373:     setBanks(reorderedBanks);
+374: 
+375:     try {
+376:       await api.post("/ai/banks/reorder", {
+377:         banks: reorderedBanks.map(b => ({ id: b.id, order: b.order }))
+378:       });
+379:       toast.success("Ordem dos bancos atualizada com sucesso!");
+380:     } catch (err) {
+381:       toastError(err);
+382:       fetchBanks(); // revert
+383:     }
+384:   };
+385: 
+386:   const handleBankToggle = async (bankId, enabled) => {
+387:     const updatedBanks = banks.map(b => b.id === bankId ? { ...b, enabled } : b);
+388:     setBanks(updatedBanks);
+389:     const bank = updatedBanks.find(b => b.id === bankId);
+390:     
+391:     try {
+392:       await api.put(`/ai/banks/${bankId}`, {
+393:         enabled: bank.enabled,
+394:         credentials: bank.credentials
+395:       });
+396:       toast.success(`Banco ${enabled ? 'ativado' : 'desativado'} com sucesso.`);
+397:     } catch (err) {
+398:       toastError(err);
+399:       fetchBanks(); // revert on error
+400:     }
+401:   };
+402: 
+403:   const handleBankSave = async () => {
+404:     const bank = banks.find(b => b.id === selectedBankId);
+405:     if (!bank) return;
+406: 
+407:     // Convert dynamic fields back to JSON object
+408:     const credentialsJson = {};
+409:     dynamicFields.forEach(field => {
+410:       if (field.keyName.trim() !== "") {
+411:         credentialsJson[field.keyName.trim()] = field.value;
+412:       }
+413:     });
+414: 
+415:     try {
+416:       await api.put(`/ai/banks/${selectedBankId}`, {
+417:         name: editingBankName,
+418:         enabled: bank.enabled,
+419:         credentials: credentialsJson
+420:       });
+421:       toast.success(`Configurações do banco salvas com sucesso!`);
+422:       fetchBanks();
+423:     } catch (err) {
+424:       toastError(err);
+425:     }
+426:   };
+427: 
+428:   const handleGeneralSave = async () => {
+429:     try {
+430:       await api.put("/ai/config", { ...generalConfig, ...lemittiConfig });
+431:       toast.success("Configurações salvas com sucesso!");
+432:     } catch (err) {
+433:       toastError(err);
+434:     }
+435:   };
+436: 
+437:   const handleScraperSave = async () => {
+438:     try {
+439:       await api.put("/ai/scraper-config", scraperConfig);
+440:       toast.success("Credenciais do Scraper salvas com sucesso!");
+441:     } catch (err) {
+442:       toastError(err);
+443:     }
+444:   };
+445: 
+446:   const handleTestLogin = async () => {
+447:     try {
+448:       toast.info("Testando login... Aguarde.");
+449:       await api.post("/ai/scraper-config/test");
+450:       toast.success("Login realizado com sucesso no Multi Tech!");
+451:     } catch (err) {
+452:       toastError(err);
+453:     }
+454:   };
+455: 
+456:   const handleAddField = () => {
+457:     setDynamicFields([...dynamicFields, { id: Date.now(), keyName: "", value: "", isPassword: false }]);
+458:   };
+459: 
+460:   const handleRemoveField = (id) => {
+461:     setDynamicFields(dynamicFields.filter(f => f.id !== id));
+462:   };
+463: 
+464:   const handleFieldChange = (id, fieldProp, value) => {
+465:     setDynamicFields(dynamicFields.map(f => {
+466:       if (f.id === id) {
+467:         const updated = { ...f, [fieldProp]: value };
+468:         // Auto-detect password field
+469:         if (fieldProp === 'keyName') {
+470:           const lower = value.toLowerCase();
+471:           if (lower.includes('senha') || lower.includes('password') || lower.includes('secret') || lower.includes('key')) {
+472:             updated.isPassword = true;
+473:           }
+474:         }
+475:         return updated;
+476:       }
+477:       return f;
+478:     }));
+479:   };
+480: 
+481:   const toggleFieldVisibility = (id) => {
+482:     setVisibleFields(prev => ({
+483:       ...prev,
+484:       [id]: !prev[id]
+485:     }));
+486:   };
+487: 
+488:   const selectedBank = banks.find(b => b.id === selectedBankId);
+489: 
+490:   return (
+491:     <div className={classes.root}>
+492:       <Container maxWidth="xl" className={classes.mainContainer}>
+493:         <Typography variant="h5" className={classes.header}>
+494:           <MemoryOutlinedIcon fontSize="large" color="primary" /> Configurações da Inteligência Artificial
+495:         </Typography>
+496: 
+497:         <Paper className={classes.paper}>
+498:           <Tabs
+499:             value={tab}
+500:             onChange={(e, newVal) => setTab(newVal)}
+501:             indicatorColor="primary"
+502:             textColor="primary"
+503:             className={classes.tabs}
+504:           >
+505:             <Tab label="Bancos" />
+506:             <Tab label="Configurações avançadas" />
+507:             <Tab label="Status banco" disabled />
+508:             <Tab label="Autonomia e Follow-ups" disabled />
+509:           </Tabs>
+510: 
+511:           {/* TAB 0: Bancos */}
+512:           <TabPanel value={tab} index={0} className={classes.tabPanel}>
+513:             <div className={classes.splitView}>
+514:               <div className={classes.banksList}>
+515:                 <Typography variant="subtitle2" gutterBottom color="textSecondary">
+516:                   Use o toggle para ativar/desativar o banco na IA. Arraste para reordenar. O primeiro da lista será o primeiro a ser consultado.
+517:                 </Typography>
+518:                 
+519:                 <Box mb={2} mt={1}>
+520:                   <Button 
+521:                     variant="outlined" 
+522:                     color="primary" 
+523:                     startIcon={<AddIcon />} 
+524:                     fullWidth
+525:                     onClick={() => setAddBankModalOpen(true)}
+526:                   >
+527:                     Adicionar Novo Banco
+528:                   </Button>
+529:                 </Box>
+530: 
+531:                 <List style={{ flexGrow: 1, overflowY: "auto" }}>
+532:                   {banks.map((bank, index) => (
+533:                     <ListItem
+534:                       button
+535:                       key={bank.id}
+536:                       onClick={() => handleSelectBank(bank)}
+537:                       className={`${classes.bankItem} ${selectedBankId === bank.id ? classes.bankItemActive : ''}`}
+538:                       draggable
+539:                       onDragStart={(e) => handleDragStart(e, index)}
+540:                       onDragEnter={(e) => handleDragEnter(e, index)}
+541:                       onDragEnd={handleDragEnd}
+542:                       onDragOver={(e) => e.preventDefault()}
+543:                     >
+544:                       <DragIndicatorIcon color="action" style={{ cursor: "grab", marginRight: 8 }} />
+545:                       <div className={classes.orderNumber}>{index + 1}</div>
+546:                       <ListItemText 
+547:                         primary={bank.name} 
+548:                         secondary={bank.enabled ? "• Configurado/Ativo" : "• Inativo"}
+549:                         secondaryTypographyProps={{ 
+550:                           style: { color: bank.enabled ? '#1E9855' : 'inherit' } 
+551:                         }}
+552:                       />
+553:                       <ListItemSecondaryAction style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+554:                         <Switch
+555:                           edge="end"
+556:                           size="small"
+557:                           color="primary"
+558:                           checked={bank.enabled}
+559:                           onChange={(e) => handleBankToggle(bank.id, e.target.checked)}
+560:                         />
+561:                         <Button 
+562:                           size="small" 
+563:                           startIcon={<SettingsIcon />}
+564:                           onClick={() => handleSelectBank(bank)}
+565:                         >
+566:                           Configurar
+567:                         </Button>
+568:                       </ListItemSecondaryAction>
+569:                     </ListItem>
+570:                   ))}
+571:                 </List>
+572:               </div>
+573:               
+574:               <div className={classes.bankConfigPanel}>
+575:                 {selectedBank ? (
+576:                   <>
+577:                     <Box display="flex" flexDirection="column" mb={3}>
+578:                       <Typography variant="subtitle2" color="textSecondary" gutterBottom>
+579:                         Nome do Banco na Integração:
+580:                       </Typography>
+581:                       <TextField
+582:                         variant="outlined"
+583:                         value={editingBankName}
+584:                         onChange={(e) => setEditingBankName(e.target.value)}
+585:                         fullWidth
+586:                         InputProps={{
+587:                           style: { fontSize: '1.25rem', fontWeight: 500 }
+588:                         }}
+589:                       />
+590:                       <Box mt={1}>
+591:                         <Button variant="text" size="small" startIcon={<HelpOutlineIcon />} color="primary">
+592:                           Como preencher campos dinâmicos?
+593:                         </Button>
+594:                         <Typography variant="body2" color="textSecondary" style={{ marginTop: 8 }}>
+595:                           Adicione os campos exatos que este banco exige (ex: "Usuário", "Senha", "Client ID"). A IA lerá essas chaves automaticamente na hora de integrar!
+596:                         </Typography>
+597:                       </Box>
+598:                     </Box>
+599: 
+600:                     <Divider style={{ marginBottom: 24 }} />
+601: 
+602:                     {dynamicFields.map((field) => (
+603:                       <div key={field.id} className={classes.fieldRow}>
+604:                         <TextField
+605:                           label="Nome do Campo"
+606:                           placeholder="Ex: API Key, Senha..."
+607:                           variant="outlined"
+608:                           value={field.keyName}
+609:                           onChange={(e) => handleFieldChange(field.id, 'keyName', e.target.value)}
+610:                           style={{ flex: 1 }}
+611:                         />
+612:                         <TextField
+613:                           label="Valor"
+614:                           placeholder="Insira o dado..."
+615:                           type={field.isPassword && !visibleFields[field.id] ? "password" : "text"}
+616:                           variant="outlined"
+617:                           value={field.value}
+618:                           onChange={(e) => handleFieldChange(field.id, 'value', e.target.value)}
+619:                           style={{ flex: 2 }}
+620:                           InputProps={{
+621:                             endAdornment: field.isPassword && (
+622:                               <InputAdornment position="end">
+623:                                 <IconButton onClick={() => toggleFieldVisibility(field.id)} edge="end">
+624:                                   {visibleFields[field.id] ? <Visibility /> : <VisibilityOff />}
+625:                                 </IconButton>
+626:                               </InputAdornment>
+627:                             )
+628:                           }}
+629:                         />
+630:                         <IconButton 
+631:                           color="secondary" 
+632:                           onClick={() => handleRemoveField(field.id)}
+633:                           style={{ marginTop: 4 }}
+634:                         >
+635:                           <DeleteOutlineIcon />
+636:                         </IconButton>
+637:                       </div>
+638:                     ))}
+639: 
+640:                     <Box mt={1}>
+641:                       <Button 
+642:                         variant="outlined" 
+643:                         color="primary" 
+644:                         startIcon={<AddIcon />}
+645:                         onClick={handleAddField}
+646:                       >
+647:                         Adicionar Campo
+648:                       </Button>
+649:                     </Box>
+650: 
+651:                     <div className={classes.footerConfig}>
+652:                       <Button
+653:                         startIcon={<DeleteOutlineIcon />}
+654:                         style={{ color: '#f44336' }}
+655:                         onClick={handleDeleteBank}
+656:                       >
+657:                         Excluir Banco
+658:                       </Button>
+659:                       <div className={classes.footerButtons}>
+660:                         <Button variant="outlined" onClick={() => setSelectedBankId(null)}>
+661:                           Fechar
+662:                         </Button>
+663:                         <Button variant="contained" color="primary" onClick={handleBankSave}>
+664:                           Salvar Alterações
+665:                         </Button>
+666:                       </div>
+667:                     </div>
+668:                   </>
+669:                 ) : (
+670:                   <Typography color="textSecondary" align="center" style={{ marginTop: '20%' }}>
+671:                     Selecione ou crie um banco na lista para configurar.
+672:                   </Typography>
+673:                 )}
+674:               </div>
+675:             </div>
+676:           </TabPanel>
+677: 
+678:           {/* TAB 1: Configurações avançadas (Geral / Antigas) */}
+679:           <TabPanel value={tab} index={1} className={classes.tabPanel}>
+680:             <Box mb={4}>
+681:               <Typography variant="h6" gutterBottom>Modelo da primeira mensagem</Typography>
+682:               <Typography variant="body2" color="textSecondary" gutterBottom>
+683:                 Preencha para fixar o texto. Vazio = IA gera automaticamente.
+684:               </Typography>
+685:               <div className={classes.previewContainer}>
+686:                 <div className={classes.previewEditor}>
+687:                   <TextField
+688:                     variant="outlined"
+689:                     fullWidth
+690:                     multiline
+691:                     rows={6}
+692:                     value={generalConfig.firstMessageModel || ""}
+693:                     onChange={e => setGeneralConfig({ ...generalConfig, firstMessageModel: e.target.value.substring(0, 800) })}
+694:                     placeholder="Digite aqui sua mensagem inicial"
+695:                   />
+696:                   <div className={classes.characterCount}>
+697:                     <Typography variant="caption" color="textSecondary">
+698:                       {(generalConfig.firstMessageModel || "").length}/800
+699:                     </Typography>
+700:                     <Button variant="contained" color="primary" onClick={handleGeneralSave}>
+701:                       Salvar
+702:                     </Button>
+703:                   </div>
+704:                 </div>
+705:                 <div className={classes.previewPhone}>
+706:                   <div className={classes.previewHeader}>
+707:                     <ChatBubbleOutlineIcon />
+708:                     <div>
+709:                       <Typography variant="subtitle2" style={{ lineHeight: 1 }}>Preview</Typography>
+710:                       <Typography variant="caption">Primeira mensagem</Typography>
+711:                     </div>
+712:                   </div>
+713:                   <div className={classes.previewBody}>
+714:                     {generalConfig.firstMessageModel ? (
+715:                       <div className={classes.previewMessageBubble}>
+716:                         {generalConfig.firstMessageModel}
+717:                       </div>
+718:                     ) : (
+719:                       <Typography variant="caption" color="textSecondary" align="center" style={{ marginTop: 'auto', marginBottom: 'auto' }}>
+720:                         Preview aparecerá aqui...
+721:                       </Typography>
+722:                     )}
+723:                   </div>
+724:                 </div>
+725:               </div>
+726:             </Box>
+727: 
+728:             <Box mb={4}>
+729:               
+730:               <Box mb={4} p={3} border={1} borderColor="rgba(0, 0, 0, 0.12)" borderRadius={8} bgcolor="rgba(0, 0, 0, 0.02)">
+731:                 <Typography variant="subtitle1" style={{ fontWeight: 'bold' }}>Tempo máximo para trocar de banco</Typography>
+732:                 <Typography variant="body2" color="textSecondary">
+733:                   Se a simulação demorar mais que isso, pula para o próximo banco.<br/>
+734:                   <span style={{opacity: 0.7}}>* tempo aproximado</span>
+735:                 </Typography>
+736:                 <Box mt={2} display="flex" alignItems="center" style={{ gap: '10px' }}>
+737:                   <Button variant={generalConfig.maxBankSwitchTime === 10 ? "contained" : "outlined"} color={generalConfig.maxBankSwitchTime === 10 ? "primary" : "default"} onClick={() => setGeneralConfig({ ...generalConfig, maxBankSwitchTime: 10 })}>10 min</Button>
+738:                   <Button variant={generalConfig.maxBankSwitchTime === 30 ? "contained" : "outlined"} color={generalConfig.maxBankSwitchTime === 30 ? "primary" : "default"} onClick={() => setGeneralConfig({ ...generalConfig, maxBankSwitchTime: 30 })}>30 min</Button>
+739:                   <Button variant={generalConfig.maxBankSwitchTime === 60 ? "contained" : "outlined"} color={generalConfig.maxBankSwitchTime === 60 ? "primary" : "default"} onClick={() => setGeneralConfig({ ...generalConfig, maxBankSwitchTime: 60 })}>60 min</Button>
+740:                   <TextField
+741:                     type="number"
+742:                     variant="outlined"
+743:                     size="small"
+744:                     style={{ width: 80 }}
+745:                     value={generalConfig.maxBankSwitchTime || ""}
+746:                     onChange={e => setGeneralConfig({ ...generalConfig, maxBankSwitchTime: parseInt(e.target.value) || 0 })}
+747:                   />
+748:                   <Typography variant="body2" style={{ marginRight: '8px' }}>min</Typography>
+749:                   <Button variant="contained" color="primary" onClick={handleGeneralSave}>
+750:                     Salvar
+751:                   </Button>
+752:                 </Box>
+753:               </Box>
+754: 
+755:               <Box mb={4} p={3} border={1} borderColor="rgba(0, 0, 0, 0.12)" borderRadius={8} bgcolor="rgba(0, 0, 0, 0.02)">
+756:                 <Typography variant="subtitle1" style={{ fontWeight: 'bold' }}>Tempo máximo aguardando autorização</Typography>
+757:                 <Typography variant="body2" color="textSecondary">
+758:                   Enquanto o cliente não autorizar no banco, o sistema segue verificando em background até esse limite; depois pode seguir para outro banco (cross-sell), se aplicável.<br/>
+759:                   <span style={{opacity: 0.7}}>* tempo aproximado</span>
+760:                 </Typography>
+761:                 <Box mt={2} display="flex" alignItems="center" style={{ gap: '10px' }}>
+762:                   <Button variant={generalConfig.maxAuthWaitTime === 30 ? "contained" : "outlined"} color={generalConfig.maxAuthWaitTime === 30 ? "primary" : "default"} onClick={() => setGeneralConfig({ ...generalConfig, maxAuthWaitTime: 30 })}>30 min</Button>
+763:                   <Button variant={generalConfig.maxAuthWaitTime === 60 ? "contained" : "outlined"} color={generalConfig.maxAuthWaitTime === 60 ? "primary" : "default"} onClick={() => setGeneralConfig({ ...generalConfig, maxAuthWaitTime: 60 })}>60 min</Button>
+764:                   <Button variant={generalConfig.maxAuthWaitTime === 120 ? "contained" : "outlined"} color={generalConfig.maxAuthWaitTime === 120 ? "primary" : "default"} onClick={() => setGeneralConfig({ ...generalConfig, maxAuthWaitTime: 120 })}>120 min</Button>
+765:                   <TextField
+766:                     type="number"
+767:                     variant="outlined"
+768:                     size="small"
+769:                     style={{ width: 80 }}
+770:                     value={generalConfig.maxAuthWaitTime || ""}
+771:                     onChange={e => setGeneralConfig({ ...generalConfig, maxAuthWaitTime: parseInt(e.target.value) || 0 })}
+772:                   />
+773:                   <Typography variant="body2" style={{ marginRight: '8px' }}>min</Typography>
+774:                   <Button variant="contained" color="primary" onClick={handleGeneralSave}>
+775:                     Salvar
+776:                   </Button>
+777:                 </Box>
+778:               </Box>
+779:             </Box>
+780: 
+781:             <Box mb={4}>
+782:               <Typography variant="h6" gutterBottom>Inteligência Artificial (Geral)</Typography>
+783:               <Divider style={{ marginBottom: 16 }} />
+784:               <FormControlLabel
+785:                 control={
+786:                   <Switch
+787:                     checked={generalConfig.enabled}
+788:                     onChange={e => setGeneralConfig({ ...generalConfig, enabled: e.target.checked })}
+789:                     color="primary"
+790:                   />
+791:                 }
+792:                 label="Habilitar IA Globalmente"
+793:               />
+794:               <TextField
+795:                 label="API Key (Anthropic Claude)"
+796:                 variant="outlined"
+797:                 fullWidth
+798:                 margin="normal"
+799:                 value={generalConfig.apiKey || ""}
+800:                 onChange={e => setGeneralConfig({ ...generalConfig, apiKey: e.target.value })}
+The above content does NOT show the entire file contents. If you need to view any lines of the file which were not shown to complete your task, call this tool again to view those lines.

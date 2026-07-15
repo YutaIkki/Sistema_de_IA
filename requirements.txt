@@ -1,0 +1,93 @@
+=================================================
+DEPENDÊNCIAS DO SISTEMA (NODE.JS / NPM)
+=================================================
+
+Nota: Este projeto é construído em Node.js. 
+As dependências originais ficam salvas nos arquivos:
+- /backend/package.json
+- /frontend/package.json
+
+Para instalar todas elas de uma vez, você só precisa entrar 
+na respectiva pasta e rodar o comando: npm install
+
+Abaixo está a lista completa de pacotes necessários.
+
+=================================================
+📦 BACKEND (Servidor, API e Robôs do WhatsApp)
+=================================================
+[Core]
+- express (^4.17.1)
+- sequelize (^5.22.3)
+- mysql2 (^2.2.5)
+- pg (^8.4.1)
+
+[WhatsApp & Robôs]
+- whatsapp-web.js (github:pedroslopez/whatsapp-web.js#main)
+- whaileys (^6.4.3)
+- qrcode-terminal (^0.12.0)
+- puppeteer (^24.43.1)
+
+[Inteligência Artificial (IA)]
+- @anthropic-ai/sdk (^0.107.0)
+- openai (^6.46.0)
+
+[Autenticação & Segurança]
+- jsonwebtoken (^8.5.1)
+- bcryptjs (^2.4.3)
+- cors (^2.8.5)
+
+[Infraestrutura & Filas]
+- socket.io (^3.0.5)
+- ioredis (^5.8.2)
+- node-cron (^4.2.1)
+- multer (^1.4.2)
+- dotenv (^8.2.0)
+
+[Ferramentas & Auxiliares]
+- axios (^0.24.0)
+- form-data (^4.0.6)
+- date-fns (^2.16.1)
+- mustache (^4.2.0)
+- pino (^6.9.0)
+- uuid (^8.3.2)
+- yup (^0.32.8)
+
+
+=================================================
+🎨 FRONTEND (Painel Visual do Usuário - React)
+=================================================
+[Core React & Roteamento]
+- react (^16.13.1)
+- react-dom (^16.13.1)
+- react-router-dom (^5.2.0)
+
+[Interface Gráfica & Componentes (UI)]
+- @material-ui/core (^4.11.0)
+- @material-ui/icons (^4.9.1)
+- @material-ui/lab (^4.0.0-alpha.56)
+- react-toastify (^6.0.9)
+- react-beautiful-dnd (^13.1.1)
+- react-modal-image (^2.5.0)
+
+[Funcionalidades de Chat e IA]
+- emoji-mart (^3.0.1)
+- markdown-to-jsx (^7.1.0)
+- mic-recorder-to-mp3 (^2.2.2)
+- use-sound (^2.0.1)
+- socket.io-client (^3.0.5)
+
+[Gráficos e Utilitários]
+- recharts (^2.0.2)
+- axios (^0.21.1)
+- date-fns (^2.16.1)
+- formik (^2.2.0)
+- yup (^0.32.8)
+- qrcode.react (^1.0.0)
+
+=================================================
+⚙️ REQUISITOS DE SISTEMA:
+- Node.js (v18+)
+- MySQL ou PostgreSQL
+- Redis
+- Navegador Google Chrome
+=================================================
