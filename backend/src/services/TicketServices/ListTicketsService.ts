@@ -176,15 +176,15 @@ const ListTicketsService = async ({
   if (dateFrom) {
     whereCondition = {
       ...whereCondition,
-      createdAt: {
-        [Op.gte]: +startOfDay(parseISO(dateFrom))
+      updatedAt: {
+        [Op.gte]: startOfDay(parseISO(dateFrom))
       }
     };
   } else if (date) {
     whereCondition = {
       ...whereCondition,
-      createdAt: {
-        [Op.between]: [+startOfDay(parseISO(date)), +endOfDay(parseISO(date))]
+      updatedAt: {
+        [Op.between]: [+startOfDay(parseISO(date)), +endOfDay(parseISO(date))] as any
       }
     };
   }

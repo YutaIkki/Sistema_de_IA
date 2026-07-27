@@ -70,19 +70,7 @@ const useAuth = () => {
 		})();
 	}, []);
 
-	useEffect(() => {
-		const socket = openSocket();
 
-		socket.on("user", data => {
-			if (data.action === "update" && data.user.id === user.id) {
-				setUser(data.user);
-			}
-		});
-
-		return () => {
-			socket.off("user");
-		};
-	}, [user]);
 
 	const handleLogin = async userData => {
 		setLoading(true);
@@ -118,6 +106,34 @@ const useAuth = () => {
 			setLoading(false);
 		}
 	};
+
+	useEffect(() => {
+		if (!isAuth) return;
+
+		const socket = openSocket();
+
+		socket.on("user", data => {
+			if (data.action === "update") {
+				setUser(prevUser => {
+					if (data.user.id === prevUser.id) {
+						return { ...prevUser, ...data.user };
+					}
+					return prevUser;
+				});
+			}
+		});
+
+		socket.on("force_logout", () => {
+			toast.error("Você foi desconectado pelo administrador.");
+			handleLogout();
+		});
+
+		return () => {
+			socket.off("user");
+			socket.off("force_logout");
+		};
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [isAuth]);
 
 	return { isAuth, user, loading, handleLogin, handleLogout };
 };

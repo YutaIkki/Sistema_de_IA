@@ -30,6 +30,12 @@ export const processChatbotFlow = async (
   const { nodes, edges } = flow;
   if (!nodes || nodes.length === 0) return false;
 
+  // Trava de reinício: se o fluxo já foi concluído para este ticket
+  // (isBot = true) e não estamos no meio dele, não recomeça do início.
+  if (!ticket.chatbotNodeId && ticket.isBot) {
+    return false;
+  }
+
   let currentNodeId = ticket.chatbotNodeId;
 
   // Primeira vez
@@ -48,17 +54,31 @@ export const processChatbotFlow = async (
   // Já estamos em um nó. Interpretar resposta.
   const currentNode = nodes.find((n) => n.id === currentNodeId);
   if (!currentNode) {
-    // Nó sumiu do mapa? Reseta e manda pra IA/humano
-    await ticket.update({ chatbotNodeId: null });
+    // Nó sumiu do mapa? Reseta e manda pra IA/humano (fluxo concluído)
+    await ticket.update({ chatbotNodeId: null, isBot: true });
     return false;
   }
 
   // Lógica de resposta (Menu)
   if (currentNode.type === "menuNode") {
     const options = currentNode.data.options || [];
-    const choiceIndex = options.findIndex(
-      (opt: string) => opt.toLowerCase().trim() === messageBody.toLowerCase().trim()
-    );
+    const reply = messageBody.toLowerCase().trim();
+
+    // Aceita resposta por número (1, 2, 3...) OU pelo texto exato da opção
+    let choiceIndex = -1;
+    const asNumber = parseInt(reply, 10);
+    if (
+      !Number.isNaN(asNumber) &&
+      String(asNumber) === reply &&
+      asNumber >= 1 &&
+      asNumber <= options.length
+    ) {
+      choiceIndex = asNumber - 1;
+    } else {
+      choiceIndex = options.findIndex(
+        (opt: string) => opt.toLowerCase().trim() === reply
+      );
+    }
 
     if (choiceIndex !== -1) {
       // O ReactFlow no nosso setup de menu dinâmico gera handles com id "option_{index}"
@@ -83,8 +103,8 @@ export const processChatbotFlow = async (
     if (outEdges.length > 0) {
       return await executeNode(outEdges[0].target, nodes, edges, ticket);
     } else {
-      await ticket.update({ chatbotNodeId: null });
-      return false; // Vai pra IA
+      await ticket.update({ chatbotNodeId: null, isBot: true });
+      return false; // Fluxo concluído -> vai pra IA
     }
   }
 
@@ -139,9 +159,13 @@ const executeNode = async (
   if (node.type === "queueNode") {
     const queueId = node.data.queueId;
     if (queueId) {
-      await ticket.update({ queueId: parseInt(queueId), chatbotNodeId: null });
+      await ticket.update({
+        queueId: parseInt(queueId),
+        chatbotNodeId: null,
+        isBot: true
+      });
     } else {
-      await ticket.update({ chatbotNodeId: null });
+      await ticket.update({ chatbotNodeId: null, isBot: true });
     }
     return true; // Finaliza fluxo (vai pra fila) e não invoca IA nessa mensagem atual
   }
@@ -149,18 +173,20 @@ const executeNode = async (
   if (node.type === "menuNode") {
     let msg = (node.data.text || "") + "\n";
     const options = node.data.options || [];
-    options.forEach((opt: string) => {
+    // Numera pelo índice real (idx+1), que é o mesmo usado nas conexões do menu
+    options.forEach((opt: string, idx: number) => {
       if (opt.trim() !== "") {
-        msg += `\n- ${opt.trim()}`;
+        msg += `\n${idx + 1} - ${opt.trim()}`;
       }
     });
+    msg += `\n\nResponda com o número da opção.`;
     await SendWhatsAppMessage({ body: msg, ticket });
     return true;
   }
 
   if (node.type === "aiNode") {
-    // Chegou no nó da IA, o fluxo encerra e passa o controle
-    await ticket.update({ chatbotNodeId: null });
+    // Chegou no nó da IA, o fluxo encerra e passa o controle (nao reinicia depois)
+    await ticket.update({ chatbotNodeId: null, isBot: true });
     return false; // Retorna false para permitir que o handler invoque a IA logo em seguida
   }
 

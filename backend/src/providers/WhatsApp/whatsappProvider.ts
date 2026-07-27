@@ -32,6 +32,7 @@ export interface WhatsappProvider {
     fromMe: boolean
   ): Promise<void>;
   checkNumber(sessionId: number, number: string): Promise<string>;
+  saveContact(sessionId: number, number: string, name: string): Promise<void>;
   getProfilePicUrl(sessionId: number, number: string): Promise<string>;
   getContacts(sessionId: number): Promise<ProviderContact[]>;
   sendSeen(sessionId: number, chatId: string): Promise<void>;

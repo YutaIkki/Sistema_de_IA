@@ -189,7 +189,7 @@ const TicketListItem = ({ ticket }) => {
 							{ticket.status === "closed" && (
 								<Badge
 									className={classes.closedBadge}
-									badgeContent={"closed"}
+									badgeContent={"Resolvido"}
 									color="primary"
 								/>
 							)}

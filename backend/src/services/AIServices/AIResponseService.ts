@@ -21,7 +21,7 @@ FLUXO DE ATENDIMENTO:
 2. Identifique o interesse do cliente (FGTS, Consignado CLT, ou ambos).
 3. Colete os dados necessários: CPF, nome completo e data de nascimento.
 4. Use a ferramenta adequada (consultar_bancos) para consultar margens.
-5. Apresente os melhores resultados.
+5. Apresente SOMENTE os resultados/bancos que foram APROVADOS (com status OK ou Aprovado). Não envie opções que deram erro, política ou que foram reprovados.
 6. Se o cliente tiver uma intenção não suportada pelas ferramentas, responda de forma cortês e finalize.
 7. Se o cliente pedir expressamente para falar com humano, se houver dificuldade em prosseguir, o sistema falhar, ou o banco pedir autorização, transfira APENAS para um administrador usando a ferramenta pedir_ajuda_admin.
 8. Se o cliente ACEITAR e FECHAR uma proposta (simulação escolhida), transfira o atendimento para a fila de vendedores usando a ferramenta transferir_para_vendedor. Preencha obrigatoriamente prazo, parcela e valor_liberado.
@@ -43,9 +43,10 @@ const tools: Anthropic.Tool[] = [
       properties: {
         cpf: { type: "string", description: "CPF do cliente apenas com números ou formato 000.000.000-00" },
         nome: { type: "string", description: "Nome completo do cliente" },
-        data_nascimento: { type: "string", description: "Data de nascimento no formato DD/MM/AAAA" }
+        data_nascimento: { type: "string", description: "Data de nascimento no formato DD/MM/AAAA" },
+        produto: { type: "string", description: "O produto desejado pelo cliente. Deve ser 'fgts', 'consignado_clt' ou 'ambos'" }
       },
-      required: ["cpf", "nome", "data_nascimento"]
+      required: ["cpf", "nome", "data_nascimento", "produto"]
     }
   },
   {
@@ -197,7 +198,8 @@ class AIResponseService {
               const results = await aiBankScraperService.consultarBancos(
                 input.nome,
                 input.cpf,
-                input.data_nascimento
+                input.data_nascimento,
+                input.produto || "ambos"
               );
               
               await state.update({
@@ -291,8 +293,11 @@ class AIResponseService {
             responseText = "Ótimo! Sua proposta foi encaminhada para nossa equipe de vendas. Em breve um atendente dará continuidade para finalizar o processo.";
           } else if (toolUse.name === "consultar_lemitti_por_telefone") {
             try {
-              const telefone = ticket.contact?.number || ""; 
-              
+              let telefone = ticket.contact?.number || "";
+              // Remove o DDI (55 do Brasil) que vem do WhatsApp para facilitar a busca no Lemitti
+              if (telefone.startsWith("55") && telefone.length >= 12) {
+                telefone = telefone.slice(2);
+              }
               const result = await aiLemittiScraperService.consultarPorTelefone(telefone);
 
               let toolResultContent = "";
@@ -378,9 +383,14 @@ class AIResponseService {
         
         await state.update({ conversationHistory: JSON.stringify(history) });
 
-        // Simulate typing delay
+        // Simulate typing delay (aleatorio para nao ficar com tempo fixo/robotico)
         if (config.responseDelaySeconds > 0) {
-          await new Promise(resolve => setTimeout(resolve, config.responseDelaySeconds * 1000));
+          const base = config.responseDelaySeconds;
+          // espera um tempo aleatorio entre base e base*2 segundos
+          const jitteredSeconds = base + Math.random() * base;
+          await new Promise(resolve =>
+            setTimeout(resolve, jitteredSeconds * 1000)
+          );
         }
 
         const sentMessage = await SendWhatsAppMessage({

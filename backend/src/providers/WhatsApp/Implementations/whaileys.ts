@@ -1239,6 +1239,22 @@ const logout = async (sessionId: number): Promise<void> => {
   await clearSessionKeys(sessionId);
 };
 
+const saveContact = async (
+  sessionId: number,
+  to: string,
+  name: string
+): Promise<void> => {
+  const wbot = getWbot(sessionId);
+  const jid = normalizeJid(to);
+
+  // Salva na conta do WhatsApp (aparece no WhatsApp Web se a conta tiver o
+  // recurso de "Contatos do WhatsApp" habilitado no celular).
+  await wbot.addOrEditContact(jid, {
+    fullName: name,
+    saveOnPrimaryAddressbook: true
+  });
+};
+
 const sendMessage = async (
   sessionId: number,
   to: string,
@@ -1524,6 +1540,7 @@ export const WhaileysProvider: WhatsappProvider = {
   removeSession,
   logout,
   sendMessage,
+  saveContact,
   sendMedia,
   deleteMessage,
   checkNumber,

@@ -44,6 +44,10 @@ class User extends Model<User> {
   @Column
   tokenVersion: number;
 
+  @Default(false)
+  @Column
+  online: boolean;
+
   @Default("admin")
   @Column
   profile: string;

@@ -118,10 +118,14 @@ export const update = async (
     const { farewellMessage } = whatsapp;
 
     if (farewellMessage) {
-      await SendWhatsAppMessage({
-        body: formatBody(farewellMessage, ticket.contact),
-        ticket
-      });
+      try {
+        await SendWhatsAppMessage({
+          body: formatBody(farewellMessage, ticket.contact),
+          ticket
+        });
+      } catch (err) {
+        console.error("Erro ao enviar mensagem de despedida:", err);
+      }
     }
   }
 

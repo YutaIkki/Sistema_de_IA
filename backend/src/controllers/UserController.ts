@@ -13,14 +13,16 @@ import DeleteUserService from "../services/UserServices/DeleteUserService";
 type IndexQuery = {
   searchParam: string;
   pageNumber: string;
+  status: string;
 };
 
 export const index = async (req: Request, res: Response): Promise<Response> => {
-  const { searchParam, pageNumber } = req.query as IndexQuery;
+  const { searchParam, pageNumber, status } = req.query as IndexQuery;
 
   const { users, count, hasMore } = await ListUsersService({
     searchParam,
-    pageNumber
+    pageNumber,
+    status
   });
 
   return res.json({ users, count, hasMore });
@@ -105,4 +107,20 @@ export const remove = async (
   });
 
   return res.status(200).json({ message: "User deleted" });
+};
+
+export const forceLogout = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { userId } = req.params;
+
+  if (req.user.profile !== "admin") {
+    throw new AppError("ERR_NO_PERMISSION", 403);
+  }
+
+  const io = getIO();
+  io.to(`user-${userId}`).emit("force_logout");
+
+  return res.status(200).json({ message: "User forced logout" });
 };

@@ -2,6 +2,7 @@ import { getIO } from "../../libs/socket";
 import Contact from "../../models/Contact";
 import Ticket from "../../models/Ticket";
 import { logger } from "../../utils/logger";
+import CheckSettings from "../../helpers/CheckSettings";
 
 interface ExtraInfo {
   name: string;
@@ -89,8 +90,23 @@ const CreateOrUpdateContactService = async ({
     return contactByLid;
   }
 
+  // "Salvar parte dos contatos como desconhecido": para uma % dos novos
+  // contatos (nao grupos), salva so o numero, sem o nome do WhatsApp.
+  let finalName = name;
+  if (!isGroup && number) {
+    let unknownPercent = 0;
+    try {
+      unknownPercent = parseInt(await CheckSettings("unknownContactPercent"), 10) || 0;
+    } catch {
+      unknownPercent = 0;
+    }
+    if (unknownPercent > 0 && Math.random() * 100 < unknownPercent) {
+      finalName = number;
+    }
+  }
+
   const created = await Contact.create({
-    name,
+    name: finalName,
     number,
     lid,
     profilePicUrl,

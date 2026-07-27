@@ -25,6 +25,12 @@ import CreateContactService from "../services/ContactServices/CreateContactServi
 
 import { whatsappProvider } from "../providers/WhatsApp/whatsappProvider";
 import { MessageType, MessageAck } from "../providers/WhatsApp/types";
+import CheckSettings from "../helpers/CheckSettings";
+import SendWhatsAppMessage from "../services/WbotServices/SendWhatsAppMessage";
+import {
+  isWithinBusinessHours,
+  getOutOfHoursMessage
+} from "../helpers/BusinessHours";
 
 const writeFileAsync = promisify(writeFile);
 
@@ -227,6 +233,21 @@ export const handleMessage = async (
   try {
     const processedMessage = processLocationMessage(messagePayload);
 
+    // Ignorar mensagens de grupo (se configurado nas Configuracoes)
+    const isGroupMessage =
+      contactPayload.isGroup || !!contextPayload.groupContact;
+    if (isGroupMessage) {
+      let ignoreGroups = "disabled";
+      try {
+        ignoreGroups = await CheckSettings("ignoreGroupMessages");
+      } catch {
+        ignoreGroups = "disabled";
+      }
+      if (ignoreGroups === "enabled") {
+        return;
+      }
+    }
+
     const contact = await CreateOrUpdateContactService({
       name: contactPayload.name,
       number: contactPayload.number,
@@ -244,6 +265,30 @@ export const handleMessage = async (
         profilePicUrl: contextPayload.groupContact.profilePicUrl,
         isGroup: contextPayload.groupContact.isGroup
       });
+    }
+
+    // Salvar parte dos contatos na conta do WhatsApp (uma vez por contato).
+    // Ex: 50% => a cada 10 contatos novos, ~5 sao salvos na conta.
+    if (!isGroupMessage && !processedMessage.fromMe && !contact.savedOnAccount) {
+      try {
+        let savePercent = 0;
+        try {
+          savePercent =
+            parseInt(await CheckSettings("saveContactPercent"), 10) || 0;
+        } catch {
+          savePercent = 0;
+        }
+        if (savePercent > 0 && Math.random() * 100 < savePercent) {
+          await whatsappProvider.saveContact(
+            contextPayload.whatsappId,
+            contact.number,
+            contact.name
+          );
+          await contact.update({ savedOnAccount: true });
+        }
+      } catch (saveErr) {
+        logger.warn({ info: "Falha ao salvar contato na conta", saveErr });
+      }
     }
 
     const whatsapp = await ShowWhatsAppService(contextPayload.whatsappId);
@@ -310,6 +355,25 @@ export const handleMessage = async (
     await processVcardMessage(processedMessage);
 
     if (!processedMessage.fromMe && !contextPayload.groupContact && !ticket.userId) {
+      // 0. Fora do horario de atendimento
+      const withinHours = await isWithinBusinessHours();
+      if (!withinHours) {
+        const outMsg = await getOutOfHoursMessage();
+        if (outMsg) {
+          // Envia a mensagem no maximo uma vez por "rajada" fora do horario:
+          // so envia se a ultima mensagem nossa nao for a propria mensagem automatica
+          const lastFromMe = await Message.findOne({
+            where: { ticketId: ticket.id, fromMe: true },
+            order: [["createdAt", "DESC"]]
+          });
+          const alreadySent = lastFromMe && lastFromMe.body === outMsg;
+          if (!alreadySent) {
+            await SendWhatsAppMessage({ body: outMsg, ticket });
+          }
+        }
+        return; // fora do expediente: nao aciona chatbot, IA nem fila
+      }
+
       // 1. Chatbot Visual (Flow) intercept
       if (ticket.whatsapp?.chatbotId) {
         const flowHandled = await processChatbotFlow(

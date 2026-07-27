@@ -14,6 +14,7 @@ interface WhatsappData {
   greetingMessage?: string;
   farewellMessage?: string;
   queueIds?: number[];
+  chatbotId?: number | string | null;
 }
 
 interface Request {
@@ -43,7 +44,8 @@ const UpdateWhatsAppService = async ({
     session,
     greetingMessage,
     farewellMessage,
-    queueIds = []
+    queueIds = [],
+    chatbotId
   } = whatsappData;
 
   try {
@@ -75,7 +77,9 @@ const UpdateWhatsAppService = async ({
     session,
     greetingMessage,
     farewellMessage,
-    isDefault
+    isDefault,
+    // "" (nenhum) vira null; caso contrario salva o fluxo escolhido
+    chatbotId: chatbotId ? Number(chatbotId) : null
   });
 
   await AssociateWhatsappQueue(whatsapp, queueIds);

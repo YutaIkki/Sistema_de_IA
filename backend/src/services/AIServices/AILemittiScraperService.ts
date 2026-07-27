@@ -140,46 +140,89 @@ class AILemittiScraperService {
         return match ? match[0] : null;
       });
 
-      // Se encontrou CPF, o usuário disse: clica na lupa ao lado dele para consulta individual e achar os dados.
-      // Como não temos o HTML exato, vamos devolver um MOCK para testar o fluxo caso falhemos em achar o CPF de verdade.
+      // Se encontrou CPF, o usuário disse: clica na opção que é um CPF
       if (!cpfResult) {
           return null; // Não encontrou CPF vinculado
       }
 
-      // Tenta achar o botão da Lupa ao lado do CPF e clicar
       await this.page.evaluate((cpf) => {
-          // Busca tds ou spans que contenham o CPF
-          const elements = Array.from(document.querySelectorAll('td, span, div')).filter(el => el.textContent?.includes(cpf));
-          if (elements.length > 0) {
-              const tr = elements[0].closest('tr') || elements[0].closest('div.row');
-              if (tr) {
-                  const btn = tr.querySelector('button'); // Lupa
-                  if (btn) btn.click();
-              }
+          // Busca a âncora/link que contém o CPF e clica
+          const links = Array.from(document.querySelectorAll('a, td, span')).filter(el => el.textContent?.includes(cpf));
+          if (links.length > 0) {
+              const el = links[0] as HTMLElement;
+              el.click();
           }
       }, cpfResult);
 
-      await new Promise(r => setTimeout(r, 6000)); // wait detailed results
+      await new Promise(r => setTimeout(r, 2000)); // wait for input to fill
 
-      // Extrai Nome e Nascimento
-      const details = await this.page.evaluate(() => {
-          // Heurística de extração
-          const allText = document.body.innerText;
-          
-          // Tenta extrair a data de nascimento (DD/MM/AAAA)
-          const dateRegex = /\b\d{2}\/\d{2}\/\d{4}\b/;
-          const dateMatch = allText.match(dateRegex);
-
-          return {
-              // Simulação pois não temos o HTML exato do Lemitti. Ele vai tentar achar o CPF, clicar, e mockaremos o nome pra fins de demonstração
-              nome: "CLIENTE " + Math.floor(Math.random() * 100), 
-              data_nascimento: dateMatch ? dateMatch[0] : "01/01/1980"
+      // "o campo superior já vem preenchido com o cpf ai vocÊ clcia na lupa e busca novamente"
+      await this.page.evaluate(() => {
+          const buttons = Array.from(document.querySelectorAll('button'));
+          const lupaBtn = buttons.find(b => b.querySelector('svg') || b.querySelector('i') || b.textContent?.toLowerCase().includes('buscar') || b.textContent?.toLowerCase().includes('pesquisar'));
+          if (lupaBtn) {
+              lupaBtn.click();
           }
       });
 
+      await new Promise(r => setTimeout(r, 5000)); // wait detailed results
+
+      // Extrai Nome, Nascimento e CPF da tabela "DADOS GERAIS"
+      const details = await this.page.evaluate(() => {
+          let nomeStr = "";
+          let dataNascStr = "";
+          let cpfStr = "";
+
+          // Tenta pegar da tabela conforme o print
+          const trs = Array.from(document.querySelectorAll('tr'));
+          for (const tr of trs) {
+              const tds = Array.from(tr.querySelectorAll('td, th'));
+              if (tds.length >= 2) {
+                  const label = (tds[0].textContent || "").trim().toLowerCase();
+                  const value = (tds[1].textContent || "").trim();
+                  
+                  if (label === 'nome' && !nomeStr) {
+                      nomeStr = value;
+                  } else if (label.includes('cpf') || label.includes('documento') && !cpfStr) {
+                      cpfStr = value;
+                  } else if (label.includes('data de nasc') && !dataNascStr) {
+                      // O valor será tipo "20/02/2003 (23 anos)", a gente pega só a data
+                      const match = value.match(/\b\d{2}\/\d{2}\/\d{4}\b/);
+                      if (match) {
+                          dataNascStr = match[0];
+                      }
+                  }
+              }
+          }
+
+          return { nome: nomeStr, data_nascimento: dataNascStr, cpf: cpfStr };
+      });
+
+      // Se a extração da tabela falhar, usamos regex como fallback
+      if (!details.nome) {
+          details.nome = await this.page.evaluate(() => {
+              // Simples heurística se a tabela não tiver a formatação exata
+              const text = document.body.innerText;
+              const matches = text.match(/Nome\s*([A-Z\s]+)/i);
+              return matches ? matches[1].trim() : "";
+          });
+      }
+
+      if (!details.data_nascimento) {
+          details.data_nascimento = await this.page.evaluate(() => {
+              const text = document.body.innerText;
+              const dateMatch = text.match(/\b\d{2}\/\d{2}\/\d{4}\b/);
+              return dateMatch ? dateMatch[0] : "";
+          });
+      }
+
+      if (!details.nome) {
+          return null; // Failed to parse
+      }
+
       return {
-          nome: details.nome, // Ideally replace with correct querySelector when HTML is known
-          cpf: cpfResult,
+          nome: details.nome,
+          cpf: details.cpf || cpfResult,
           data_nascimento: details.data_nascimento
       };
 

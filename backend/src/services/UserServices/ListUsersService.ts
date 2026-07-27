@@ -6,6 +6,7 @@ import Whatsapp from "../../models/Whatsapp";
 interface Request {
   searchParam?: string;
   pageNumber?: string | number;
+  status?: string;
 }
 
 interface Response {
@@ -16,9 +17,10 @@ interface Response {
 
 const ListUsersService = async ({
   searchParam = "",
-  pageNumber = "1"
+  pageNumber = "1",
+  status = "all"
 }: Request): Promise<Response> => {
-  const whereCondition = {
+  const whereCondition: any = {
     [Op.or]: [
       {
         "$User.name$": Sequelize.where(
@@ -30,12 +32,19 @@ const ListUsersService = async ({
       { email: { [Op.like]: `%${searchParam.toLowerCase()}%` } }
     ]
   };
+
+  console.log("Filtrando usuarios por status:", status);
+  if (status === "online") {
+    whereCondition.online = true;
+  } else if (status === "offline") {
+    whereCondition.online = false;
+  }
   const limit = 20;
   const offset = limit * (+pageNumber - 1);
 
   const { count, rows: users } = await User.findAndCountAll({
     where: whereCondition,
-    attributes: ["name", "id", "email", "profile", "createdAt"],
+    attributes: ["name", "id", "email", "profile", "createdAt", "online"],
     limit,
     offset,
     order: [["createdAt", "DESC"]],

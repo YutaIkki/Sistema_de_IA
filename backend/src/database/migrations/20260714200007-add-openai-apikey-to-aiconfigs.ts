@@ -1,12 +1,16 @@
 import { QueryInterface, DataTypes } from "sequelize";
 
 module.exports = {
-  up: (queryInterface: QueryInterface) => {
-    return queryInterface.addColumn("AIConfigs", "openaiApiKey", {
-      type: DataTypes.TEXT,
-      allowNull: true,
-      defaultValue: ""
-    });
+  up: async (queryInterface: QueryInterface) => {
+    const table: any = await queryInterface.describeTable("AIConfigs");
+
+    if (!table.openaiApiKey) {
+      await queryInterface.addColumn("AIConfigs", "openaiApiKey", {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        defaultValue: ""
+      });
+    }
   },
 
   down: (queryInterface: QueryInterface) => {

@@ -566,11 +566,18 @@ const AIConfig = () => {
                                 
                                 <div className={classes.listCardBankList}>
                                   {product.banks && product.banks.length > 0 ? (
-                                    product.banks.map((bank, bIndex) => (
-                                      <div key={bank.id} className={classes.listCardBankItem}>
-                                        <span>{bIndex + 1}</span> {bank.name}
-                                      </div>
-                                    ))
+                                    <>
+                                      {product.banks.slice(0, 3).map((bank, bIndex) => (
+                                        <div key={bank.id} className={classes.listCardBankItem}>
+                                          <span>{bIndex + 1}</span> {bank.name}
+                                        </div>
+                                      ))}
+                                      {product.banks.length > 3 && (
+                                        <div className={classes.listCardBankItem} style={{ color: "#888", fontStyle: "italic" }}>
+                                          + {product.banks.length - 3} outros...
+                                        </div>
+                                      )}
+                                    </>
                                   ) : (
                                     <div className={classes.listCardBankItem}>Nenhum banco</div>
                                   )}
@@ -638,7 +645,7 @@ const AIConfig = () => {
               <Typography variant="h6" gutterBottom>Inteligência Artificial (Geral)</Typography>
               <Divider style={{ marginBottom: 16 }} />
 
-              <Box mb={4} p={3} style={{ backgroundColor: "#f9f9f9", borderRadius: 8, display: 'flex', gap: 24, border: '1px solid #eee' }}>
+              <Paper variant="outlined" style={{ marginBottom: 32, padding: 24, borderRadius: 8, display: 'flex', gap: 24 }}>
                 <Box>
                   <Typography variant="subtitle2" color="textSecondary">Total de Input Tokens (Gastos)</Typography>
                   <Typography variant="h5" style={{ fontWeight: 'bold', color: '#1976d2' }}>
@@ -651,7 +658,7 @@ const AIConfig = () => {
                     {generalConfig.totalOutputTokens?.toLocaleString() || 0}
                   </Typography>
                 </Box>
-              </Box>
+              </Paper>
 
               <FormControlLabel
                 control={

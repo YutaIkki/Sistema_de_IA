@@ -11,7 +11,8 @@ const ShowUserService = async (id: string | number): Promise<User> => {
       "email",
       "profile",
       "tokenVersion",
-      "whatsappId"
+      "whatsappId",
+      "online"
     ],
     include: [
       { model: Queue, as: "queues", attributes: ["id", "name", "color"] },

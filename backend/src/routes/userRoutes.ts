@@ -15,4 +15,6 @@ userRoutes.get("/users/:userId", isAuth, UserController.show);
 
 userRoutes.delete("/users/:userId", isAuth, UserController.remove);
 
+userRoutes.post("/users/:userId/logout", isAuth, UserController.forceLogout);
+
 export default userRoutes;

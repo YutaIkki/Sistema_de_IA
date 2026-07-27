@@ -379,6 +379,17 @@ const checkNumber = async (
   return validNumber?.user || "";
 };
 
+const saveContact = async (
+  _sessionId: number,
+  _number: string,
+  _name: string
+): Promise<void> => {
+  // whatsapp-web.js nao suporta salvar contato na conta do WhatsApp.
+  logger.warn(
+    "saveContact nao suportado no provider wwebjs; use o provider whaileys."
+  );
+};
+
 const getProfilePicUrl = async (
   sessionId: number,
   number: string
@@ -628,6 +639,7 @@ export const WhatsappWebJsProvider: WhatsappProvider = {
   sendMedia,
   deleteMessage,
   checkNumber,
+  saveContact,
   getProfilePicUrl,
   getContacts,
   sendSeen,

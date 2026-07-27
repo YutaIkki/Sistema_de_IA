@@ -4,6 +4,7 @@ import { verify } from "jsonwebtoken";
 import AppError from "../errors/AppError";
 import { logger } from "../utils/logger";
 import authConfig from "../config/auth";
+import User from "../models/User";
 
 let io: SocketIO;
 
@@ -26,6 +27,17 @@ export const initIO = (httpServer: Server): SocketIO => {
       return io;
     }
 
+    const userId = (tokenData as any)?.id;
+    if (userId) {
+      socket.join(`user-${userId}`);
+      User.update({ online: true }, { where: { id: userId } }).then(() => {
+        io.emit("user", {
+          action: "update",
+          user: { id: userId, online: true }
+        });
+      });
+    }
+
     logger.info("Client Connected");
     socket.on("joinChatBox", (ticketId: string) => {
       logger.info("A client joined a ticket channel");
@@ -44,6 +56,14 @@ export const initIO = (httpServer: Server): SocketIO => {
 
     socket.on("disconnect", () => {
       logger.info("Client disconnected");
+      if (userId) {
+        User.update({ online: false }, { where: { id: userId } }).then(() => {
+          io.emit("user", {
+            action: "update",
+            user: { id: userId, online: false }
+          });
+        });
+      }
     });
 
     return socket;

@@ -159,7 +159,7 @@ const StartNode = ({ id, data }) => {
   const theme = useTheme();
   return (
   <div style={{ padding: 10, borderRadius: 5, border: "2px solid #4caf50", backgroundColor: theme.palette.type === 'dark' ? '#1b5e20' : '#e8f5e9' }}>
-    <strong>Início</strong>
+    <strong>Início do Bot</strong>
     <Handle type="source" position={Position.Bottom} onClick={(e) => openHandleMenu(e, id, null)} style={{ cursor: "pointer" }} />
   </div>
 )};
@@ -622,11 +622,24 @@ const ChatbotBuilder = () => {
       if (data.flowData) {
         const flow = JSON.parse(data.flowData);
         if (flow) {
-          setNodes(flow.nodes || []);
+          const loadedNodes = flow.nodes || [];
+
+          // Garante que sempre exista um nó de Início. Se foi apagado, recria.
+          const hasStart = loadedNodes.some(n => n.type === "startNode");
+          if (loadedNodes.length > 0 && !hasStart) {
+            loadedNodes.unshift({
+              id: "start",
+              type: "startNode",
+              position: { x: 250, y: 50 },
+              data: {}
+            });
+          }
+
+          setNodes(loadedNodes);
           setEdges(flow.edges || []);
-          
+
           // update idCounter to avoid conflicts
-          const highestId = (flow.nodes || []).reduce((max, node) => {
+          const highestId = loadedNodes.reduce((max, node) => {
              const num = parseInt(node.id.replace('node_', ''));
              return isNaN(num) ? max : (num > max ? num : max);
           }, 0);
@@ -698,7 +711,10 @@ const ChatbotBuilder = () => {
   const onElementsRemove = useCallback(
     (elementsToRemove) => {
       pushToUndoStack();
-      const nodesToRemove = elementsToRemove.filter(e => !e.source);
+      // Nunca remover o nó de Início (startNode)
+      const nodesToRemove = elementsToRemove.filter(
+        e => !e.source && e.type !== "startNode"
+      );
       const edgesToRemove = elementsToRemove.filter(e => e.source);
 
       setNodes((nds) => nds.filter(n => !nodesToRemove.find(r => r.id === n.id)));

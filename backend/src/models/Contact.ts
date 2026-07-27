@@ -48,6 +48,10 @@ class Contact extends Model<Contact> {
   @Column
   isGroup: boolean;
 
+  @Default(false)
+  @Column
+  savedOnAccount: boolean;
+
   @CreatedAt
   createdAt: Date;
 

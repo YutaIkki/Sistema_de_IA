@@ -17,9 +17,12 @@ import InputAdornment from "@material-ui/core/InputAdornment";
 import Avatar from "@material-ui/core/Avatar";
 import Chip from "@material-ui/core/Chip";
 import Typography from "@material-ui/core/Typography";
+import Select from "@material-ui/core/Select";
+import MenuItem from "@material-ui/core/MenuItem";
 
 import DeleteOutlineIcon from "@material-ui/icons/DeleteOutline";
 import EditIcon from "@material-ui/icons/Edit";
+import ExitToAppIcon from "@material-ui/icons/ExitToApp";
 
 import MainContainer from "../../components/MainContainer";
 import MainHeader from "../../components/MainHeader";
@@ -55,7 +58,19 @@ const reducer = (state, action) => {
     const userIndex = state.findIndex((u) => u.id === user.id);
 
     if (userIndex !== -1) {
-      state[userIndex] = user;
+      state[userIndex] = { ...state[userIndex], ...user };
+      return [...state];
+    } else {
+      return state;
+    }
+  }
+
+  if (action.type === "CREATE_USER") {
+    const user = action.payload;
+    const userIndex = state.findIndex((u) => u.id === user.id);
+    
+    if (userIndex !== -1) {
+      state[userIndex] = { ...state[userIndex], ...user };
       return [...state];
     } else {
       return [user, ...state];
@@ -182,15 +197,17 @@ const Users = () => {
   const [hasMore, setHasMore] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [deletingUser, setDeletingUser] = useState(null);
+  const [forcingLogoutUser, setForcingLogoutUser] = useState(null);
   const [userModalOpen, setUserModalOpen] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [searchParam, setSearchParam] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [users, dispatch] = useReducer(reducer, []);
 
   useEffect(() => {
     dispatch({ type: "RESET" });
     setPageNumber(1);
-  }, [searchParam]);
+  }, [searchParam, statusFilter]);
 
   useEffect(() => {
     setLoading(true);
@@ -198,7 +215,7 @@ const Users = () => {
       const fetchUsers = async () => {
         try {
           const { data } = await api.get("/users/", {
-            params: { searchParam, pageNumber },
+            params: { searchParam, pageNumber, status: statusFilter, t: new Date().getTime() },
           });
           dispatch({ type: "LOAD_USERS", payload: data.users });
           setHasMore(data.hasMore);
@@ -216,8 +233,12 @@ const Users = () => {
     const socket = openSocket();
 
     socket.on("user", (data) => {
-      if (data.action === "update" || data.action === "create") {
+      if (data.action === "update") {
         dispatch({ type: "UPDATE_USERS", payload: data.user });
+      }
+
+      if (data.action === "create") {
+        dispatch({ type: "CREATE_USER", payload: data.user });
       }
 
       if (data.action === "delete") {
@@ -261,6 +282,16 @@ const Users = () => {
     setPageNumber(1);
   };
 
+  const handleForceLogout = async (userId) => {
+    try {
+      await api.post(`/users/${userId}/logout`);
+      toast.success("Usuário desconectado com sucesso.");
+    } catch (err) {
+      toastError(err);
+    }
+    setForcingLogoutUser(null);
+  };
+
   const loadMore = () => {
     setPageNumber((prevState) => prevState + 1);
   };
@@ -277,16 +308,26 @@ const Users = () => {
     <MainContainer>
       <ConfirmationModal
         title={
-          deletingUser &&
-          `${i18n.t("users.confirmationModal.deleteTitle")} ${
-            deletingUser.name
-          }?`
+          deletingUser
+            ? `${i18n.t("users.confirmationModal.deleteTitle")} ${deletingUser.name}?`
+            : forcingLogoutUser
+            ? `Desconectar ${forcingLogoutUser.name}?`
+            : ""
         }
         open={confirmModalOpen}
-        onClose={setConfirmModalOpen}
-        onConfirm={() => handleDeleteUser(deletingUser.id)}
+        onClose={() => {
+          setConfirmModalOpen(false);
+          setDeletingUser(null);
+          setForcingLogoutUser(null);
+        }}
+        onConfirm={() => {
+          if (deletingUser) handleDeleteUser(deletingUser.id);
+          if (forcingLogoutUser) handleForceLogout(forcingLogoutUser.id);
+        }}
       >
-        {i18n.t("users.confirmationModal.deleteMessage")}
+        {deletingUser
+          ? i18n.t("users.confirmationModal.deleteMessage")
+          : "Tem certeza que deseja forçar a saída deste usuário do sistema?"}
       </ConfirmationModal>
       <UserModal
         open={userModalOpen}
@@ -297,6 +338,17 @@ const Users = () => {
       <MainHeader>
         <Title>{i18n.t("users.title")}</Title>
         <MainHeaderButtonsWrapper>
+          <Select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            disableUnderline
+            className={classes.searchInput}
+            style={{ marginRight: 8, height: 40 }}
+          >
+            <MenuItem value="all">Todos</MenuItem>
+            <MenuItem value="online">Online</MenuItem>
+            <MenuItem value="offline">Offline</MenuItem>
+          </Select>
           <TextField
             placeholder={i18n.t("contacts.searchPlaceholder")}
             type="search"
@@ -349,9 +401,17 @@ const Users = () => {
                       <Avatar className={classes.avatar}>
                         {user.name.charAt(0).toUpperCase()}
                       </Avatar>
-                      <div>
-                        <Typography className={classes.userName}>{user.name}</Typography>
-                        <Typography className={classes.userEmail}>{user.email}</Typography>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <div>
+                          <Typography className={classes.userName}>{user.name}</Typography>
+                          <Typography className={classes.userEmail}>{user.email}</Typography>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", marginLeft: 8 }}>
+                          <div style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: user.online ? "#4caf50" : "#f44336", marginRight: 4 }} title={user.online ? "Online" : "Offline"} />
+                          <Typography style={{ fontSize: "0.75rem", color: user.online ? "#4caf50" : "#f44336", fontWeight: 500 }}>
+                            {user.online ? "Online" : "Offline"}
+                          </Typography>
+                        </div>
                       </div>
                     </div>
                   </TableCell>
@@ -364,6 +424,20 @@ const Users = () => {
                   </TableCell>
                   <TableCell align="center" className={classes.tableCell}>{user.whatsapp?.name || "-"}</TableCell>
                   <TableCell align="right" className={classes.tableCell}>
+                    {user.online && (
+                      <IconButton
+                        size="small"
+                        className={classes.actionButton}
+                        onClick={() => {
+                          setConfirmModalOpen(true);
+                          setForcingLogoutUser(user);
+                        }}
+                        title="Desconectar Usuário"
+                      >
+                        <ExitToAppIcon />
+                      </IconButton>
+                    )}
+
                     <IconButton
                       size="small"
                       className={classes.actionButton}
